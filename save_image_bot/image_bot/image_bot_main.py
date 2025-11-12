@@ -15,13 +15,13 @@ Press Ctrl-C on the command line or send a signal to the process to stop the
 bot.
 """
 
-import urllib
-
-from telegram import Updater
+import os
 import logging
+from decouple import config
+from telegram.ext import Updater, CommandHandler, MessageHandler, Filters
 
-#from django.conf import settings
-APITOKEN='201647174:AAGhGU9ysAh4i2X8FfbpElS6Rjn37pO3GnM'
+# Get API token from environment variable
+APITOKEN = config('TELEGRAM_BOT_TOKEN')
 
 # Enable logging
 logging.basicConfig(
@@ -34,57 +34,55 @@ logger = logging.getLogger(__name__)
 help_text = "/random - Random pic\n/randomvideo - Random video\n/caso - comando senza senso"
 
 
-# Define a few command handlers. These usually take the two arguments bot and
-# update. Error handlers also receive the raised TelegramError object in error.
-def start(bot, update):
-    bot.sendMessage(update.message.chat_id, text='Ciao, questo è il bot di Case in festa')
+# Define a few command handlers. These usually take the two arguments update and
+# context. Error handlers also receive the raised TelegramError object in context.error.
+def start(update, context):
+    context.bot.send_message(chat_id=update.effective_chat.id, text='Ciao, questo è il bot di Case in festa')
 
 
-def help(bot, update):
-    #bot.sendMessage(update.message.chat_id, text='Help!')
-    bot.sendMessage(update.message.chat_id, text=help_text)
+def help(update, context):
+    context.bot.send_message(chat_id=update.effective_chat.id, text=help_text)
 
 
-def randomvideo(bot, update):
-    bot.sendMessage(update.message.chat_id, text='Maiale')
+def randomvideo(update, context):
+    context.bot.send_message(chat_id=update.effective_chat.id, text='Maiale')
 
 
-def random(bot, update):
-    bot.sendMessage(update.message.chat_id, text='Maiale piccolo')
+def random(update, context):
+    context.bot.send_message(chat_id=update.effective_chat.id, text='Maiale piccolo')
 
 
-def caso(bot, update):
-    bot.sendMessage(update.message.chat_id, text='Non comando')
+def caso(update, context):
+    context.bot.send_message(chat_id=update.effective_chat.id, text='Non comando')
 
 
-def echo(bot, update):
-    bot.sendMessage(update.message.chat_id, text=update.message.text)
+def echo(update, context):
+    context.bot.send_message(chat_id=update.effective_chat.id, text=update.message.text)
 
 
-def error(bot, update, error):
-    logger.warn('Update "%s" caused error "%s"' % (update, error))
+def error(update, context):
+    logger.warning('Update "%s" caused error "%s"' % (update, context.error))
 
 
 def main():
     # Create the EventHandler and pass it your bot's token.
-    #updater = Updater(settings.APITOKEN)
-    updater = Updater(APITOKEN)
+    updater = Updater(APITOKEN, use_context=True)
 
     # Get the dispatcher to register handlers
     dp = updater.dispatcher
 
     # on different commands - answer in Telegram
-    dp.addTelegramCommandHandler("start", start)
-    dp.addTelegramCommandHandler("help", help)
-    dp.addTelegramCommandHandler("randomvideo", randomvideo)
-    dp.addTelegramCommandHandler("random", random)
-    dp.addTelegramCommandHandler("caso", caso)
+    dp.add_handler(CommandHandler("start", start))
+    dp.add_handler(CommandHandler("help", help))
+    dp.add_handler(CommandHandler("randomvideo", randomvideo))
+    dp.add_handler(CommandHandler("random", random))
+    dp.add_handler(CommandHandler("caso", caso))
 
     # on noncommand i.e message - echo the message on Telegram
-    dp.addTelegramMessageHandler(echo)
+    dp.add_handler(MessageHandler(Filters.text & ~Filters.command, echo))
 
     # log all errors
-    dp.addErrorHandler(error)
+    dp.add_error_handler(error)
 
     # Start the Bot
     updater.start_polling()
